@@ -6,7 +6,7 @@ const Sentry = require("@sentry/node");
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
   environment: process.env.NODE_ENV || "development",
-  tracesSampleRate: 1.0, // capture 100% of transactions while traffic is low; lower this (e.g. 0.1) once you have real volume
+  tracesSampleRate: 1.0,
 });
 const cookieParser = require('cookie-parser');
 const cors = require("cors");
@@ -19,11 +19,6 @@ const { startPayoutCron } = require("./cron/payoutCron");
 const { startDailySummaryCron } = require("./cron/dailySummaryCron");
 const { startTelegramBot } = require("./bot/telegramBot");
 const {startChainAnalysisCron} = require("./cron/chainAnalysisCron")
-
-
-//const { startChainTelegramAnalysisCron } = require("./cron/chainTelegramAnalysisCron");
-// const { startChainEmailAnalysisCron } = require("./cron/chainEmailAnalysisCron");
-
 
 const authRoutes = require("./routes/authRoutes");
 const barberRoutes = require("./routes/barberRoutes");
@@ -39,7 +34,6 @@ const workerRoutes = require("./routes/workersRoutes");
 
 const app = express();
 
-// Security headers
 app.use(helmet());
 
 
@@ -68,7 +62,6 @@ app.use(express.json());
 
 app.use(mongoSanitize());
 
-// Add this before your routes
 app.use(cookieParser());
 
 app.use("/api", generalLimiter);
