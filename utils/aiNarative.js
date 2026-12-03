@@ -3,10 +3,6 @@ const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 const GROQ_TIMEOUT_MS = 10_000;
 const GROQ_MIN_INTERVAL_MS = 30_000; // spacing between any two Groq calls, account-wide
 
-// Serializes every generateAccountingNarrative call through a single
-// queue so no two requests to Groq ever fire less than
-// GROQ_MIN_INTERVAL_MS apart, protecting the account's TPM limit
-// regardless of how many chain admins/periods are being processed.
 let queueTail = Promise.resolve();
 let lastCallAt = 0;
 
@@ -19,9 +15,7 @@ const scheduleGroqCall = (fn) => {
     lastCallAt = Date.now();
     return fn();
   });
-  // Swallow rejections in the queue chain itself so one failed call
-  // doesn't break the chain for everything queued after it — the
-  // caller of scheduleGroqCall still sees the real rejection via runNext.
+  
   queueTail = runNext.catch(() => {});
   return runNext;
 };
@@ -83,7 +77,7 @@ const callGroq = async (payload, attempt = 1) => {
 
     clearTimeout(timeout);
 
-    // Retry on rate limit / server error
+    
     if ((res.status === 429 || res.status >= 500) && attempt < 3) {
       const wait = 800 * Math.pow(2, attempt - 1);
       await new Promise((r) => setTimeout(r, wait));
@@ -111,10 +105,6 @@ const cleanNarrative = (raw,wasTruncated = false) => {
     .trim();
 
     if (wasTruncated) {
-    // The model ran out of tokens mid-sentence. Rather than ship a
-    // dangling fragment to a business owner, cut back to the last
-    // complete sentence — or bail entirely if there isn't one, so the
-    // caller falls back to the rule-based bullet list instead.
     const lastSentenceEnd = Math.max(
       content.lastIndexOf(". "),
       content.lastIndexOf("! "),
@@ -123,7 +113,7 @@ const cleanNarrative = (raw,wasTruncated = false) => {
         ? content.length - 1
         : -1
     );
-    if (lastSentenceEnd < 20) return null; // nothing usable survived the cut
+    if (lastSentenceEnd < 20) return null;
     content = content.slice(0, lastSentenceEnd + 1).trim();
   }
 
